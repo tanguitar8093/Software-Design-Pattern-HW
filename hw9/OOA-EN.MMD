@@ -11,7 +11,7 @@ classDiagram
     class OptimizationProblem {
         <<interface>>
         +createIndividual() Individual
-        +evaluate(individual) Fitness
+        +evaluate(individual) Fitness`
         +crossover(parent1, parent2) Individual
         +mutate(individual) Individual
     }
@@ -77,10 +77,23 @@ classDiagram
         preference : Number
     }
 
-    note for GeneticAlgorithm "FN-01 solve\nFN-02 initializePopulation\nFN-03 select\nFN-04 crossover\nFN-05 mutate\nFN-06 findBest"
-    note for OptimizationProblem "FN-07 createIndividual\nFN-08 evaluate\nFN-09 crossover\nFN-10 mutate"
-    note for SchedulingProblem "FN-11 createIndividual\nFN-12 evaluate\nFN-13 crossover\nFN-14 mutate"
-    note for RecommendationProblem "FN-15 createIndividual\nFN-16 evaluate\nFN-17 crossover\nFN-18 mutate"
+    note for GeneticAlgorithm "執行遺傳演算法，透過族群初始化、選擇、交配與突變，尋找最佳個體。\nFN-01 solve\nFN-02 initializePopulation\nFN-03 select\nFN-04 crossover\nFN-05 mutate\nFN-06 findBest"
+    note for OptimizationProblem "定義最佳化問題建立、評估、交配與突變個體的介面。\nFN-07 createIndividual\nFN-08 evaluate\nFN-09 crossover\nFN-10 mutate"
+    note for Population "保存一群供遺傳演算法運算的個體。"
+    note for Individual "代表一個候選解，並持有其染色體。"
+    note for Chromosome "組織構成候選解的一組基因。"
+    note for Gene "保存候選解中的一項資料，例如生產任務或推薦商品。"
+    note for Fitness "記錄候選解是否可行及其評分。"
+    note for SchedulingProblem "提供生產排程問題所需的資料，並實作候選排程的建立、評估、交配與突變。\nFN-11 createIndividual\nFN-12 evaluate\nFN-13 crossover\nFN-14 mutate"
+    note for ProductionDemand "記錄需要生產的產品及數量。"
+    note for ManufacturedProduct "代表待生產產品，並記錄其所需生產工時。"
+    note for ProductionTask "記錄產品的生產任務，包括使用的機器、指派的員工及開始與結束時間。"
+    note for Machine "代表可供生產任務使用的機器。"
+    note for Worker "代表可被指派執行生產任務的員工。"
+    note for RecommendationProblem "提供商品推薦問題所需的資料，並實作候選推薦方案的建立、評估、交配與突變。\nFN-15 createIndividual\nFN-16 evaluate\nFN-17 crossover\nFN-18 mutate"
+    note for Product "代表推薦候選商品，並記錄其價格、重量及類別。"
+    note for ProductCategory "代表商品所屬的類別，供商品分類及偏好設定使用。"
+    note for CategoryPreference "記錄對某個商品類別的偏好程度。"
 
     GeneticAlgorithm --> OptimizationProblem : invokes
     GeneticAlgorithm --> Population : reads and produces
