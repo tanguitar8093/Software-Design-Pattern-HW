@@ -32,10 +32,8 @@ class GeneticAlgorithm:
         self.capacity = capacity
         self.preferences = dict(preferences or {})
 
-    # 第一版編碼選擇（題目未指定）：
-    # 排程：第 i 個基因是第 i 件工作的機器編號，依 jobs 順序在各機器上執行，
-    #       機器固定配同編號工人；目前不搜尋不同工人分配。
-    # 推薦：第 i 個基因是第 i 種商品的購買數量，允許重複購買。
+
+    # 取得指定位置基因的最大允許值。
     def _geneLimit(self, index: int) -> int:
         if self.problem == "schedule":
             return self.machineCount - 1
@@ -129,6 +127,12 @@ class GeneticAlgorithm:
     def findBestIndividual(self, population: Population) -> Individual:
         return max(population.individuals, key=lambda individual: individual.fitness).copy()
 
+    def _isFeasibleRecommendation(self, individual: Individual) -> bool:
+        quantities = [gene.value for gene in individual.chromosome.genes]
+        cost = sum(q * p["price"] for q, p in zip(quantities, self.products))
+        weight = sum(q * p["weight"] for q, p in zip(quantities, self.products))
+        return cost <= self.budget and weight <= self.capacity
+
     def run(self, populationSize: int, maximumNumberOfIterations: int,
             selectionMethod: int = 1, crossoverMethod: int = 1,
             crossoverRate: float = 0.8, mutationMethod: int = 1,
@@ -143,6 +147,14 @@ class GeneticAlgorithm:
         currentPopulation = self.initializePopulation(populationSize)
         for individual in currentPopulation.individuals:
             individual.fitness = self.evaluateFitness(individual)
+        if self.problem == "recommendation":
+            # 空清單一定不超限；即使隨機種群全超限，也有可行答案。
+            bestFeasible = Individual(Chromosome([Gene(0) for _ in self.products]))
+            bestFeasible.fitness = self.evaluateFitness(bestFeasible)
+            for individual in currentPopulation.individuals:
+                if (self._isFeasibleRecommendation(individual)
+                        and individual.fitness > bestFeasible.fitness):
+                    bestFeasible = individual.copy()
         iteration = 0
         while not self.terminationCondition(iteration, maximumNumberOfIterations):
             parents = self.selection(currentPopulation, selectionMethod)
@@ -150,6 +162,12 @@ class GeneticAlgorithm:
             newPopulation = self.mutate(offspring, mutationMethod, mutationRate)
             for individual in newPopulation.individuals:
                 individual.fitness = self.evaluateFitness(individual)
+                if (self.problem == "recommendation"
+                        and self._isFeasibleRecommendation(individual)
+                        and individual.fitness > bestFeasible.fitness):
+                    bestFeasible = individual.copy()
             currentPopulation = newPopulation
             iteration += 1
+        if self.problem == "recommendation":
+            return bestFeasible
         return self.findBestIndividual(currentPopulation)
