@@ -1,0 +1,108 @@
+classDiagram
+    direction TB
+    class GeneticAlgorithm {
+        初始化與世代演化
+        終止與結果選取
+    }
+    class Selection {
+        篩選父母
+    }
+    class Crossover {
+        由父母產生後代
+    }
+    class Mutation {
+        增加候選答案多樣性
+    }
+    class OptimizationProblem {
+        目標函數
+        限制條件
+        答案與基因語意
+    }
+    class Population {
+        世代
+    }
+    class Individual {
+        候選答案
+    }
+    class Chromosome {
+        有序基因序列
+    }
+    class Gene {
+        領域相關的元素型態
+    }
+    class Evaluation {
+        可行性
+        品質
+    }
+    class ProductionSchedulingProblem
+    class ShoppingRecommendationProblem
+    class Schedule {
+        最晚完工時間
+    }
+    class Assignment {
+        開始時間
+        結束時間
+    }
+    class Job {
+        產品種類
+        生產時間
+    }
+    class Machine
+    class Worker
+    class RecommendationList {
+        總金額
+        總重量
+    }
+    class RecommendationItem {
+        數量
+    }
+    class Product {
+        價格
+        重量
+        類別
+    }
+    class RecommendationContext {
+        預算
+        承重
+    }
+    class CategoryPreference {
+        類別
+        喜好度
+    }
+
+    GeneticAlgorithm --> OptimizationProblem : 求解
+    GeneticAlgorithm --> Population : 演化
+    GeneticAlgorithm --> Selection : 篩選階段
+    GeneticAlgorithm --> Crossover : 交配階段
+    GeneticAlgorithm --> Mutation : 變異階段
+    Selection ..> Individual : 選取父母
+    Crossover ..> Chromosome : 重組基因
+    Mutation ..> Chromosome : 變動基因
+    OptimizationProblem <|-- ProductionSchedulingProblem
+    OptimizationProblem <|-- ShoppingRecommendationProblem
+    OptimizationProblem "1" <-- "0..*" Population : 為此問題演化
+    Population "1" o-- "1..*" Individual : 候選集合
+    Individual "1" *-- "1" Chromosome : 編碼
+    Chromosome "1" *-- "1..*" Gene : 有序組成
+    Individual "1" *-- "0..1" Evaluation : 目前染色體的評估
+    Individual ..> Schedule : 排程情境解碼
+    Individual ..> RecommendationList : 推薦情境解碼
+
+    ProductionSchedulingProblem "1" --> "1..*" Job : 所需工作
+    ProductionSchedulingProblem "1" --> "1..*" Machine : 可用機器
+    ProductionSchedulingProblem "1" --> "1..*" Worker : 可用工人
+    Schedule "1" *-- "1..*" Assignment : 工作安排
+    Assignment "0..*" --> "1" Job : 安排的工作
+    Assignment "0..*" --> "1" Machine : 使用
+    Assignment "0..*" --> "1" Worker : 使用
+
+    ShoppingRecommendationProblem "1" --> "1" RecommendationContext : 客戶限制
+    ShoppingRecommendationProblem "1" --> "1..*" Product : 可推薦商品
+    RecommendationContext "1" *-- "1..*" CategoryPreference : 類別偏好
+    RecommendationList "1" *-- "0..*" RecommendationItem : 清單項目
+    RecommendationItem "0..*" --> "1" Product : 推薦商品
+
+    note for Chromosome "基因型態與各位置語意依問題定義；不固定為 int"
+    note for Evaluation "染色體改變後，先前評估不可沿用"
+    note for Schedule "每件所需工作完成一次；同一機器或工人在同時段不可重複占用"
+    note for RecommendationList "總金額不超過預算；總重量不超過承重；商品可有多件數量"

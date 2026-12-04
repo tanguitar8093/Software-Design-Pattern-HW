@@ -2,33 +2,32 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
+from typing import Generic, Self, TypeVar
+
+GeneValue = TypeVar("GeneValue")
 
 
 @dataclass
-class Gene:
-    value: int
+class Gene(Generic[GeneValue]):
+    value: GeneValue
 
 
 @dataclass
-class Chromosome:
-    genes: list[Gene]
+class Chromosome(Generic[GeneValue]):
+    genes: list[Gene[GeneValue]]
 
 
 @dataclass
-class Individual:
-    chromosome: Chromosome
+class Individual(Generic[GeneValue]):
+    chromosome: Chromosome[GeneValue]
     fitness: float = float("-inf")
 
-    def copy(self) -> Individual:
-        return Individual(
-            Chromosome([Gene(gene.value) for gene in self.chromosome.genes]),
-            self.fitness,
-        )
+    def copy(self) -> Self:
+        return deepcopy(self)
 
 
 @dataclass
-class Population:
-    individuals: list[Individual]
-
-
+class Population(Generic[GeneValue]):
+    individuals: list[Individual[GeneValue]]
