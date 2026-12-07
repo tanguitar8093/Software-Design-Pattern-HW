@@ -1,0 +1,98 @@
+%% 重現對話中最初提出、使用者稱讚的工廠設計圖。
+%% 此版本共用具體 Individual，未拆分具體產品子類別。
+%% 問題物件負責評分與可行性；工廠負責個體初始化。
+%% v2 核心協作圖；具體策略與資料類別見原始碼。
+%% 工廠另提供保底個體，以保留推薦的空清單保底規則。
+classDiagram
+    direction TB
+
+    class GeneticAlgorithm {
+        -problem: OptimizationProblem
+        -individualFactory: IndividualFactory
+        -selection: Selection
+        -crossover: Crossover
+        -mutation: Mutation
+        +run(populationSize, maximumIterations, crossoverRate, mutationRate) Individual
+        -initializePopulation(size) Population
+        -evaluatePopulation(population) void
+        -findBestIndividual(population) Individual
+    }
+
+    class OptimizationProblem {
+        <<interface>>
+        +geneCount() int
+        +geneLimit(index) int
+        +evaluateFitness(individual) Number
+        +isFeasible(individual) boolean
+    }
+
+    class ProductionSchedulingProblem {
+        -machineCount: int
+        -workerCount: int
+        -jobs: List
+    }
+
+    class ShoppingCartProblem {
+        -products: List
+        -budget: int
+        -capacity: int
+        -preferences: Dictionary
+    }
+
+    class IndividualFactory {
+        <<interface>>
+        +createIndividual() Individual
+        +createFallbackIndividual() Individual
+    }
+
+    class SchedulingIndividualFactory {
+        +createIndividual() Individual
+        +createFallbackIndividual() Individual
+    }
+
+    class ShoppingIndividualFactory {
+        +createIndividual() Individual
+        +createFallbackIndividual() Individual
+    }
+
+    class Selection {
+        <<interface>>
+        +select(population) Population
+    }
+
+    class Crossover {
+        <<interface>>
+        +crossover(parents, rate) Population
+    }
+
+    class Mutation {
+        <<interface>>
+        +mutate(offspring, problem, rate) Population
+    }
+
+    class Individual {
+        -chromosome: Chromosome
+        -fitness: Number
+        +copy() Individual
+    }
+
+    GeneticAlgorithm --> OptimizationProblem : problem
+    GeneticAlgorithm --> IndividualFactory : individualFactory
+    GeneticAlgorithm --> Selection : selection
+    GeneticAlgorithm --> Crossover : crossover
+    GeneticAlgorithm --> Mutation : mutation
+
+    OptimizationProblem <|.. ProductionSchedulingProblem
+    OptimizationProblem <|.. ShoppingCartProblem
+
+    IndividualFactory <|.. SchedulingIndividualFactory
+    IndividualFactory <|.. ShoppingIndividualFactory
+
+    SchedulingIndividualFactory --> ProductionSchedulingProblem : problem
+    ShoppingIndividualFactory --> ShoppingCartProblem : problem
+
+    SchedulingIndividualFactory ..> Individual : create
+    ShoppingIndividualFactory ..> Individual : create
+
+    note for GeneticAlgorithm "初始化時重複呼叫工廠<br/>決定何時建立與建立多少個"
+    note for IndividualFactory "每次建立獨立的可變個體<br/>封裝染色體與基因初始化規則"

@@ -1,0 +1,21 @@
+%% 影片圖重繪；影片對照：23:00
+classDiagram
+ direction TB
+ class Tunnel { <<interface>> }
+ class Database
+ class ChatServer {
+  <<abstract>>
+  +start() void
+  +createTunnel(SocketClient client) Tunnel*
+  +createDatabase() Database*
+ }
+ class WaterballChatServer {
+  +createTunnel(SocketClient client) WaterballTunnel
+  +createDatabase() Database
+ }
+ class WaterballTunnel
+ ChatServer <|-- WaterballChatServer
+ Tunnel <|.. WaterballTunnel
+ WaterballChatServer ..> WaterballTunnel : «create»
+ ChatServer ..> Database : 第二個建立行為
+ note for ChatServer "createDatabase 是影片加上的假設擴充<br/>用來說明多個建立行為的組合壓力<br/>未定義 Database 的具體類型與使用流程"

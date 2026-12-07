@@ -1,0 +1,21 @@
+%% 影片圖重繪；影片對照：30:45
+classDiagram
+ direction LR
+ class Product { <<interface>> }
+ class Factory {
+  <<interface>>
+  +factoryMethod() Product
+ }
+ class ConcreteFactory {
+  +factoryMethod() Product
+ }
+ class Context { +anOperation() void }
+ class ConcreteProduct
+ Context --> Factory : factory
+ Context ..> Product : 使用
+ Factory ..> Product : 回傳型別
+ Factory <|.. ConcreteFactory
+ Product <|.. ConcreteProduct
+ ConcreteFactory ..> ConcreteProduct : «create»
+ note for Context "...<br/>product = factory.factoryMethod()<br/>..."
+ note for ConcreteFactory "封裝具體產品的建立行為"

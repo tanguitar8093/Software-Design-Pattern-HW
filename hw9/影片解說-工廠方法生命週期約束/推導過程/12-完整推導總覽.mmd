@@ -1,0 +1,15 @@
+%% 整理者補充總覽，非原投影片；影片對照：全片
+flowchart TB
+ A[需求：聊天框架支援不同協定] --> B[抽象成 Tunnel 介面]
+ B --> C[生命週期：每個 client 都需新的 Tunnel]
+ B --> D[OCP：ChatServer 不綁定具體 Tunnel]
+ C --> E[在 accept 後呼叫抽象 createTunnel]
+ D --> E
+ E --> F[繼承版：子類別覆寫建立方法]
+ F --> G[辨識為樣板方法的特殊形式<br/>變動步驟是建立物件]
+ G --> H[多個變動維度帶來組合爆炸]
+ H --> I[封裝變動之處]
+ I --> J[萃取共同行為]
+ J --> K[委派與組合]
+ K --> L[組合版：注入 TunnelFactory]
+ L --> M[ChatServer 保留建立時機<br/>Factory 決定具體產品]

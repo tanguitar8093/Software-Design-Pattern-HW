@@ -1,0 +1,54 @@
+此檔為設計提案，對應 OOD-影片工廠拆分版.mmd，未修改 v1 Python 程式。
+
+一、影片模型角色
+Context = GeneticAlgorithm
+Factory = IndividualFactory
+ConcreteFactory = SchedulingIndividualFactory / ShoppingIndividualFactory
+Product = 抽象 Individual
+ConcreteProduct = SchedulingIndividual / ShoppingIndividual
+anOperation = initializePopulation
+factoryMethod = createIndividual
+
+採影片最後的工廠委派版。GeneticAlgorithm 不知道具體產品類別；
+工廠決定建立什麼，演算法決定何時建立與建立多少個。
+
+二、產品拆分後的實際行為
+Individual 抽象宣告 evaluateFitness、isFeasible、geneLimit、copy。
+SchedulingIndividual 依工作工時與分配機器計算負的最晚完工時間。
+ShoppingIndividual 依商品數量計算喜好度、總價格、總重量及超限懲罰。
+OptimizationProblem 不再宣告 evaluateFitness 或 isFeasible，避免責任重複。
+問題物件持有設定資料並提供基因長度、位置上限；個體使用這份資料解讀自己的染色體。
+geneLimit 在個體上是策略需要的產品操作，實際範圍計算委派給持有的問題物件。
+
+三、工廠初始化
+排程工廠依工作數量產生基因，各值隨機介於 0 與 machineCount - 1，
+再建立 SchedulingIndividual(chromosome, problem)。
+購物工廠依商品種類數產生基因，各值介於 0 與該商品個別允許的購買上限，
+再建立 ShoppingIndividual(chromosome, problem)。
+購物初始化仍可能整體超出預算或承重，依 v1 由評分處理，不默認改成可行初始化。
+兩個具體工廠各自持有相符的問題物件。不同問題與編碼的產品不能混在同一次求解中。
+
+四、演化過程不能退回直接建立基底 Individual
+v1 的 Individual.copy() 目前直接 return Individual(...)。
+若只新增子類別而沿用它，選擇、交配、變異一複製，具體產品型別便會遺失。
+本版 copy 為抽象操作，子類別分別回傳 SchedulingIndividual 與 ShoppingIndividual。
+染色體與 Gene 必須深複製；可共用同一份唯讀問題資料。
+策略繼續透過 copy 取得獨立產品，使用共同的染色體操作契約處理基因。
+每次修改染色體後，都在選擇或結果比較前重新計算 fitness。
+copy 是產品的複製操作，不額外宣稱為本次要套用的另一個設計模式。
+
+五、保留 v1 的推薦保底規則
+v1 推薦問題會保留歷代最佳可行解，並用全零數量向量作為可行保底。
+通用演算法不能直接 new ShoppingIndividual，因此工廠另提供 createFallbackIndividual。
+購物工廠建立全零數量產品；排程工廠可建立全部工作分配到機器 0 的有效產品。
+演算法先評估保底個體，再依 individual.isFeasible() 維護歷代最佳可行答案。
+這裡統一保留歷代最佳可行解，會使排程結果也採歷代最佳，而 v1 排程原本僅取最終代最佳；
+此為本提案明示的行為調整。保底個體獨立於設定大小的初始種群，不增加種群數量。
+
+六、範圍與後續實作契約
+本版維持 v1 整數位置編碼；評分公式與固定一機一工人的排程假設沿用 v1。
+isFeasible 必須驗證長度、整數與非負值、資源索引或整體預算及承重。
+推薦 InversionMutation 可能把數量移到不同商品位置，即使各值原本符合各自位置上限，
+反轉後仍可能超限，需在評分及可行性判斷時處理；此版不默認增加修復演算法。
+Gene 的複合多重性沿用 v1 有效輸入的非空染色體。若未來允許空問題，需一起修改合約。
+Random 的注入與設定驗證屬後續實作細節；各隨機策略與工廠應共用可注入的隨機來源。

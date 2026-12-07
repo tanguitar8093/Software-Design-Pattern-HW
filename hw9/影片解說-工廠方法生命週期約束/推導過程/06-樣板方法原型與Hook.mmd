@@ -1,0 +1,22 @@
+%% 影片圖重繪；影片對照：約18:20
+classDiagram
+ direction TB
+ class AbstractClass {
+  <<abstract>>
+  +templateMethod() void
+  +step1() void*
+  +step2() void*
+  +step3() void
+ }
+ class ConcreteClass1 {
+  +step1() void
+  +step2() void
+ }
+ class ConcreteClass2 {
+  +step1() void
+  +step2() void
+  +step3() void
+ }
+ AbstractClass <|-- ConcreteClass1
+ AbstractClass <|-- ConcreteClass2
+ note for AbstractClass "templateMethod 固定呼叫流程：<br/>step1()<br/>...<br/>step2()<br/>...<br/>step3()<br/>step3 為 Hook，子類別可覆寫"

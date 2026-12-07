@@ -1,0 +1,150 @@
+%% 設計提案：依影片最後的工廠委派版明確拆分 Product 與 ConcreteProduct。
+%% 以 v1 的整數基因編碼與評分為基礎；尚未修改 Python 實作。
+classDiagram
+    direction TB
+
+    class GeneticAlgorithm {
+        -individualFactory: IndividualFactory
+        -selection: Selection
+        -crossover: Crossover
+        -mutation: Mutation
+        +run(populationSize, maximumIterations, crossoverRate, mutationRate) Individual
+        -initializePopulation(size) Population
+        -evaluatePopulation(population) void
+        -findBestIndividual(population) Individual
+    }
+
+    class IndividualFactory {
+        <<interface>>
+        +createIndividual() Individual
+        +createFallbackIndividual() Individual
+    }
+    class SchedulingIndividualFactory {
+        -problem: ProductionSchedulingProblem
+        +createIndividual() SchedulingIndividual
+        +createFallbackIndividual() SchedulingIndividual
+    }
+    class ShoppingIndividualFactory {
+        -problem: ShoppingCartProblem
+        +createIndividual() ShoppingIndividual
+        +createFallbackIndividual() ShoppingIndividual
+    }
+
+    class Individual {
+        <<abstract>>
+        -chromosome: Chromosome
+        +fitness: Number
+        +evaluateFitness() Number*
+        +isFeasible() boolean*
+        +geneLimit(index) int*
+        +copy() Individual*
+    }
+    class SchedulingIndividual {
+        -problem: ProductionSchedulingProblem
+        +evaluateFitness() Number
+        +isFeasible() boolean
+        +geneLimit(index) int
+        +copy() SchedulingIndividual
+    }
+    class ShoppingIndividual {
+        -problem: ShoppingCartProblem
+        +evaluateFitness() Number
+        +isFeasible() boolean
+        +geneLimit(index) int
+        +copy() ShoppingIndividual
+    }
+
+    class OptimizationProblem {
+        <<interface>>
+        +geneCount() int
+        +geneLimit(index) int
+    }
+    class ProductionSchedulingProblem {
+        -machineCount: int
+        -workerCount: int
+        -jobs: List
+        +geneCount() int
+        +geneLimit(index) int
+    }
+    class ShoppingCartProblem {
+        -products: List
+        -budget: int
+        -capacity: int
+        -preferences: Dictionary
+        +geneCount() int
+        +geneLimit(index) int
+    }
+
+    class Selection {
+        <<interface>>
+        +select(population) Population
+    }
+    class Crossover {
+        <<interface>>
+        +crossover(parents, rate) Population
+    }
+    class Mutation {
+        <<interface>>
+        +mutate(offspring, rate) Population
+    }
+    class TournamentSelection
+    class RankSelection
+    class SinglePointCrossover
+    class TwoPointCrossover
+    class UniformCrossover
+    class RandomReplacement
+    class InversionMutation
+
+    class Population {
+        +individuals: List~Individual~
+    }
+    class Chromosome {
+        +genes: List~Gene~
+    }
+    class Gene {
+        +value: int
+    }
+
+    GeneticAlgorithm --> IndividualFactory : individualFactory
+    GeneticAlgorithm ..> Individual : 使用抽象產品
+    GeneticAlgorithm ..> Population
+    IndividualFactory ..> Individual : 回傳抽象產品
+    IndividualFactory <|.. SchedulingIndividualFactory
+    IndividualFactory <|.. ShoppingIndividualFactory
+    Individual <|-- SchedulingIndividual
+    Individual <|-- ShoppingIndividual
+    SchedulingIndividualFactory ..> SchedulingIndividual : «create»
+    ShoppingIndividualFactory ..> ShoppingIndividual : «create»
+
+    OptimizationProblem <|.. ProductionSchedulingProblem
+    OptimizationProblem <|.. ShoppingCartProblem
+    SchedulingIndividualFactory --> ProductionSchedulingProblem : problem
+    ShoppingIndividualFactory --> ShoppingCartProblem : problem
+    SchedulingIndividual --> ProductionSchedulingProblem : problem
+    ShoppingIndividual --> ShoppingCartProblem : problem
+
+    GeneticAlgorithm --> Selection
+    GeneticAlgorithm --> Crossover
+    GeneticAlgorithm --> Mutation
+    Selection <|.. TournamentSelection
+    Selection <|.. RankSelection
+    Crossover <|.. SinglePointCrossover
+    Crossover <|.. TwoPointCrossover
+    Crossover <|.. UniformCrossover
+    Mutation <|.. RandomReplacement
+    Mutation <|.. InversionMutation
+    Selection ..> Individual : copy
+    Crossover ..> Individual : copy
+    Mutation ..> Individual : copy / geneLimit
+
+    Population --> "0..*" Individual : individuals
+    Individual "1" *-- "1" Chromosome
+    Chromosome "1" *-- "1..*" Gene
+
+    note for GeneticAlgorithm "初始化時逐次呼叫 factory.createIndividual()<br/>評估時 individual.fitness = individual.evaluateFitness()<br/>保留歷代最佳可行個體，並先評估工廠提供的保底個體"
+    note for Individual "所有產品共用相同的整數染色體操作契約<br/>copy 深複製染色體與基因，保留實際產品型別<br/>修改染色體後必須重新評分"
+    note for SchedulingIndividual "依 v1：第 i 個基因代表第 i 件工作的機器索引<br/>評分為負的最晚完工時間<br/>保留每台機器固定一名工人的假設"
+    note for ShoppingIndividual "依 v1：第 i 個基因代表第 i 項商品的購買數量<br/>評分為喜好度加總；超限依 v1 公式給負分"
+    note for IndividualFactory "每次建立獨立的可變個體<br/>保底個體：排程為全部分配至機器 0；購物為全部數量 0"
+    note for OptimizationProblem "本版改為提供情境資料與編碼範圍<br/>評分與個體可行性責任移到具體 Individual<br/>同次求解的工廠及產品持有同一份唯讀問題資料"
+    note for Crossover "透過多型 copy 保留產品型別<br/>本版保留 v1 各位置意義固定的整數編碼<br/>同次求解只能組合同一問題與編碼的個體"

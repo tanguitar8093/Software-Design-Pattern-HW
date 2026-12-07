@@ -1,0 +1,9 @@
+%% 依影片 Force 圖重排為 Mermaid 流程圖；影片對照：12:00–13:20
+flowchart TB
+ F1[Force 1：生命週期限制<br/>message 只能使用一次<br/>每個 Client 都需要對應的 Tunnel]
+ F2[Force 2：開閉原則 OCP<br/>新增 Tunnel 實作時<br/>不修改 ChatServer 既有程式]
+ F1 --> Timing[必須在收到 client 後<br/>建立對應的 Tunnel]
+ F2 --> Unknown[ChatServer 不應綁定<br/>具體 Tunnel 類別]
+ Timing --> Problem[如何在不知道具體類別時<br/>仍於適當時機建立 Tunnel？]
+ Unknown --> Problem
+ Problem --> Method[保留建立時機<br/>抽出可替換的建立方法]

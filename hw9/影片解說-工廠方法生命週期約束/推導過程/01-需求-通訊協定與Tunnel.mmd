@@ -1,0 +1,6 @@
+%% 影片圖重繪；影片對照：01:00–03:30
+flowchart LR
+ Client[Chat Client] <-->|依通訊協定 Protocol 傳送資料| Tunnel[通訊隧道 Tunnel]
+ Tunnel <--> Server[Chat Server]
+ Server --- TCP[TCP Socket Server]
+ Requirement[聊天伺服器框架<br/>讓使用者擴充不同通訊協定] -.-> Tunnel

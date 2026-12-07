@@ -1,0 +1,8 @@
+%% 依影片論述整理；補充流程圖，非原投影片逐線重繪；影片對照：09:00–11:30
+flowchart TB
+ DI[候選作法：在建構時注入一個 Tunnel] --> Shared[ChatServer 持有同一個 Tunnel]
+ Shared --> First[第一個 Client 使用 message]
+ First --> Closed[訊息傳完便斷線<br/>這個 Tunnel 的工作已結束]
+ Closed --> Next[下一個 Client 仍需要自己的 Tunnel]
+ Next --> Conflict[單一 Tunnel 實例無法滿足<br/>每個 Client 各自建立 Tunnel 的需求]
+ Conflict --> Question[應保留注入的彈性<br/>但必須重新安排產品的建立時機]

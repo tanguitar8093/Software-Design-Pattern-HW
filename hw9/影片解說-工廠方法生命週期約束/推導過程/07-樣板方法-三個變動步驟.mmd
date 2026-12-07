@@ -1,0 +1,10 @@
+%% 影片圖重繪；影片對照：18:30–19:00
+classDiagram
+ class Context {
+  <<abstract>>
+  +template() void
+  +step1() void*
+  +step2() void*
+  +step3() void*
+ }
+ note for Context "step1、step2、step3 各有三種實作<br/>若以繼承提供每一種完整組合<br/>需要 3 × 3 × 3 = 27 個具體子類別"

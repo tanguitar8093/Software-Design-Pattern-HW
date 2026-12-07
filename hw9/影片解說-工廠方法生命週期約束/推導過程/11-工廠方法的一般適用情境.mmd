@@ -1,0 +1,11 @@
+%% 依影片一般情境與 Force 圖重排；影片對照：27:00–29:50
+flowchart TB
+ Context[Context.anOperation<br/>某道行為需要使用 Product 介面]
+ Flow[do something<br/>product = 建立某種實作的 Product<br/>do something]
+ Context --- Flow
+ Context -.->|使用及建立| Product[Product 介面]
+ F1[Force 1：介面使用限制<br/>必須在適當時機建立<br/>或重複建立實作物件] --> Context
+ F2[Force 2：開閉原則<br/>擴充具體產品類型時<br/>不修改這道行為的程式] --> Context
+ F1 --> Problem[不知道具體類別時<br/>如何選擇時機建立或重複建立產品？]
+ F2 --> Problem
+ Problem --> Solution[將建立行為抽象化<br/>Context 控制何時建立<br/>擴充端決定建立什麼]

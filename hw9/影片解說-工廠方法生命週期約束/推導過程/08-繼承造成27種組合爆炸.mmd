@@ -1,0 +1,65 @@
+%% 影片圖重繪；影片對照：19:30
+classDiagram
+ direction TB
+ class Context {
+  <<abstract>>
+  +template() void
+  +step1() void*
+  +step2() void*
+  +step3() void*
+ }
+ note for Context "三位數依序代表 step1、step2、step3 的實作選擇<br/>3 × 3 × 3 = 27 個組合子類別"
+ class C111["111"]
+ Context <|-- C111
+ class C112["112"]
+ Context <|-- C112
+ class C113["113"]
+ Context <|-- C113
+ class C121["121"]
+ Context <|-- C121
+ class C122["122"]
+ Context <|-- C122
+ class C123["123"]
+ Context <|-- C123
+ class C131["131"]
+ Context <|-- C131
+ class C132["132"]
+ Context <|-- C132
+ class C133["133"]
+ Context <|-- C133
+ class C211["211"]
+ Context <|-- C211
+ class C212["212"]
+ Context <|-- C212
+ class C213["213"]
+ Context <|-- C213
+ class C221["221"]
+ Context <|-- C221
+ class C222["222"]
+ Context <|-- C222
+ class C223["223"]
+ Context <|-- C223
+ class C231["231"]
+ Context <|-- C231
+ class C232["232"]
+ Context <|-- C232
+ class C233["233"]
+ Context <|-- C233
+ class C311["311"]
+ Context <|-- C311
+ class C312["312"]
+ Context <|-- C312
+ class C313["313"]
+ Context <|-- C313
+ class C321["321"]
+ Context <|-- C321
+ class C322["322"]
+ Context <|-- C322
+ class C323["323"]
+ Context <|-- C323
+ class C331["331"]
+ Context <|-- C331
+ class C332["332"]
+ Context <|-- C332
+ class C333["333"]
+ Context <|-- C333

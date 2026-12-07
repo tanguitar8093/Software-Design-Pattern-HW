@@ -1,0 +1,38 @@
+%% 影片圖重繪；影片對照：21:00–21:30
+classDiagram
+ direction TB
+ class Context { +template() void }
+ note for Context "variation1.perform()<br/>variation2.perform()<br/>variation3.perform()<br/>以三組獨立物件組合出行為"
+ class Variation1 {
+  <<interface>>
+  +perform() void
+ }
+ Context --> Variation1 : variation1
+ class V1_1["1-1"]
+ Variation1 <|.. V1_1
+ class V1_2["1-2"]
+ Variation1 <|.. V1_2
+ class V1_3["1-3"]
+ Variation1 <|.. V1_3
+ class Variation2 {
+  <<interface>>
+  +perform() void
+ }
+ Context --> Variation2 : variation2
+ class V2_1["2-1"]
+ Variation2 <|.. V2_1
+ class V2_2["2-2"]
+ Variation2 <|.. V2_2
+ class V2_3["2-3"]
+ Variation2 <|.. V2_3
+ class Variation3 {
+  <<interface>>
+  +perform() void
+ }
+ Context --> Variation3 : variation3
+ class V3_1["3-1"]
+ Variation3 <|.. V3_1
+ class V3_2["3-2"]
+ Variation3 <|.. V3_2
+ class V3_3["3-3"]
+ Variation3 <|.. V3_3

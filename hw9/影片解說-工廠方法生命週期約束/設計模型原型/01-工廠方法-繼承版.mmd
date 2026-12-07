@@ -1,0 +1,19 @@
+%% 影片圖重繪；影片對照：28:20、30:20
+classDiagram
+ direction LR
+ class Product { <<interface>> }
+ class Context {
+  <<abstract>>
+  +anOperation() void
+  +factoryMethod() Product*
+ }
+ class ConcreteContext {
+  +factoryMethod() ConcreteProduct
+ }
+ class ConcreteProduct
+ Context ..> Product : 使用
+ Context <|-- ConcreteContext
+ Product <|.. ConcreteProduct
+ ConcreteContext ..> ConcreteProduct : «create»
+ note for Context "anOperation() 保留共用流程<br/>...<br/>product = factoryMethod()<br/>..."
+ note for ConcreteContext "決定建立哪一種具體 Product"

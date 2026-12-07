@@ -1,0 +1,30 @@
+%% 影片圖重繪；影片對照：22:00–22:30
+classDiagram
+ direction TB
+
+ class Tunnel {
+  <<interface>>
+  +message() String
+  +disconnect() void
+ }
+ class SocketServer
+ class SocketClient
+ ChatServer ..> Tunnel : 使用
+ ChatServer ..> SocketServer : 建立並啟動
+ ChatServer ..> SocketClient : 接收連線
+ SocketServer ..> SocketClient : accept
+ note for Tunnel "取得 Client 訊息<br/>傳完訊息便 disconnect()<br/>本例 message() 只能使用一次"
+
+ class ChatServer {
+  <<abstract>>
+  +start() void
+  +createTunnel(SocketClient client) Tunnel*
+ }
+ class WaterballChatServer {
+  +createTunnel(SocketClient client) WaterballTunnel
+ }
+ class WaterballTunnel
+ ChatServer <|-- WaterballChatServer
+ Tunnel <|.. WaterballTunnel
+ WaterballChatServer ..> WaterballTunnel : «create»
+ note for ChatServer "建立並啟動 SocketServer<br/>每次接收 client 後：<br/>tunnel = createTunnel(client)<br/>message = tunnel.message()<br/>顯示 message"
