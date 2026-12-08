@@ -3,7 +3,7 @@
 classDiagram
     direction TB
 
-    class GeneticAlgorithm {
+    class GeneticAlgorithm["GeneticAlgorithm (Context)"] {
         -individualFactory: IndividualFactory
         -selection: Selection
         -crossover: Crossover
@@ -14,23 +14,23 @@ classDiagram
         -findBestIndividual(population) Individual
     }
 
-    class IndividualFactory {
+    class IndividualFactory["IndividualFactory (Factory)"] {
         <<interface>>
         +createIndividual() Individual
         +createFallbackIndividual() Individual
     }
-    class SchedulingIndividualFactory {
+    class SchedulingIndividualFactory["SchedulingIndividualFactory (ConcreteFactory)"] {
         -problem: ProductionSchedulingProblem
         +createIndividual() SchedulingIndividual
         +createFallbackIndividual() SchedulingIndividual
     }
-    class ShoppingIndividualFactory {
+    class ShoppingIndividualFactory["ShoppingIndividualFactory (ConcreteFactory)"] {
         -problem: ShoppingCartProblem
         +createIndividual() ShoppingIndividual
         +createFallbackIndividual() ShoppingIndividual
     }
 
-    class Individual {
+    class Individual["Individual (Product)"] {
         <<abstract>>
         +chromosome: Chromosome
         +fitness: Number
@@ -39,14 +39,14 @@ classDiagram
         +geneLimit(index) int*
         +copy() Individual*
     }
-    class SchedulingIndividual {
+    class SchedulingIndividual["SchedulingIndividual (ConcreteProduct)"] {
         -problem: ProductionSchedulingProblem
         +evaluateFitness() Number
         +isFeasible() boolean
         +geneLimit(index) int
         +copy() SchedulingIndividual
     }
-    class ShoppingIndividual {
+    class ShoppingIndividual["ShoppingIndividual (ConcreteProduct)"] {
         -problem: ShoppingCartProblem
         +evaluateFitness() Number
         +isFeasible() boolean
