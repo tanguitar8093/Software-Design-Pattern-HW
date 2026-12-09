@@ -1,0 +1,17 @@
+flowchart TD
+    A([開始：購物網站推薦]) --> B[輸入商品、類別喜好度<br/>預算 700 元、承重 15 公斤]
+    B --> C[組裝 GeneticAlgorithm<br/>注入 ShoppingIndividualFactory 與三種策略]
+    C --> D[ShoppingIndividualFactory.createIndividual<br/>建立符合預算與承重的初始種群]
+    D --> E[ShoppingIndividual.evaluateFitness<br/>喜好分數＝各商品件數 × 類別喜好度的加總]
+    E --> F{達到最大迭代次數？}
+    F -- 否 --> G[TournamentSelection.select<br/>選出父代]
+    G --> H[SinglePointCrossover.crossover<br/>依交配率交換商品件數基因]
+    H --> I[InversionMutation.mutate<br/>依變異率反轉一段基因]
+    I --> J[逐一檢查 ShoppingIndividual.isFeasible<br/>不可行子代以已選父代的副本替換]
+    J --> K[評分新種群<br/>取代當代種群，迭代次數加一]
+    K --> F
+    F -- 是 --> L[findBestIndividual<br/>取最終種群中喜好分數最高的可行個體]
+    L --> M[ShoppingIndividual.decode<br/>轉成購買推薦清單]
+    M --> N([輸出推薦商品、花費與重量])
+
+    %% 每個基因為對應商品的購買件數；結果依隨機演化而異，不保證全域最佳。

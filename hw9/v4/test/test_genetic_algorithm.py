@@ -2,13 +2,14 @@
 import unittest
 from unittest.mock import patch
 from hw9.v4.models import Chromosome, Gene, Individual, Population, SchedulingIndividual, ShoppingIndividual
-from hw9.v4.factories import SchedulingIndividualFactory, ShoppingIndividualFactory, IndividualFactory
+from hw9.v4.factories import SchedulingIndividualFactory, ShoppingIndividualFactory
 from hw9.v4.genetic_algorithm import GeneticAlgorithm
-from hw9.v4.selection import TournamentSelection, RankSelection
-from hw9.v4.crossover import SinglePointCrossover, TwoPointCrossover, UniformCrossover
-from hw9.v4.mutation import RandomReplacement, InversionMutation
+from hw9.v4.genetic_algorithm.selection import TournamentSelection, RankSelection
+from hw9.v4.genetic_algorithm.crossover import SinglePointCrossover, TwoPointCrossover, UniformCrossover
+from hw9.v4.genetic_algorithm.mutation import InversionMutation
 from hw9.v4.main import (SCHEDULE_DATA, RECOMMENDATION_DATA,
-    buildSchedulingAlgorithm, buildShoppingAlgorithm, describeSchedule, describeShopping)
+    buildSchedulingAlgorithm, buildShoppingAlgorithm, describeSchedule, describeShopping,
+    SCHEDULE_PARAMETERS, RECOMMENDATION_PARAMETERS)
 
 
 class GeneticAlgorithmTest(unittest.TestCase):
@@ -18,8 +19,10 @@ class GeneticAlgorithmTest(unittest.TestCase):
         self.algorithm = self.build(self.settings, self.factory)
 
     def build(self, settings, factory, selection=TournamentSelection,
-              crossover=SinglePointCrossover, mutation=RandomReplacement):
-        return GeneticAlgorithm(factory, selection(),
+              crossover=SinglePointCrossover, mutation=InversionMutation):
+        selectionStrategy = (selection(RECOMMENDATION_PARAMETERS['tournamentSize'])
+                             if selection is TournamentSelection else selection())
+        return GeneticAlgorithm(factory, selectionStrategy,
                                 crossover(), mutation())
 
     def individual(self, values, settings=None):
@@ -77,11 +80,11 @@ class GeneticAlgorithmTest(unittest.TestCase):
         summary = describeShopping(self.settings, example)
         self.assertEqual((summary['cost'], summary['weight']), (680, 14))
 
-    def test_constraint_penalty_matches_expected_value(self):
+    def test_infeasible_shopping_has_no_fitness(self):
         overBudget = self.individual([0, 0, 0, 3, 0, 0])
         overCapacity = self.individual([0, 0, 0, 0, 3, 0])
-        self.assertAlmostEqual(self.evaluate(overBudget), -(200 / 700))
-        self.assertAlmostEqual(self.evaluate(overCapacity), -(3 / 15))
+        self.assertEqual(self.evaluate(overBudget), float('-inf'))
+        self.assertEqual(self.evaluate(overCapacity), float('-inf'))
         self.assertFalse(self.feasible(overBudget))
         self.assertFalse(self.feasible(overCapacity))
 
@@ -93,14 +96,14 @@ class GeneticAlgorithmTest(unittest.TestCase):
                 self.assertEqual(self.evaluate(individual), float('-inf'))
 
     def test_schedule_encoding_and_fitness_match_expected_values(self):
-        settings = SCHEDULE_DATA
-        factory = SchedulingIndividualFactory(**settings)
+        settings, algorithm = buildSchedulingAlgorithm()
+        factory = algorithm.individualFactory
         self.assertEqual(len(factory.createIndividual().chromosome.genes), 600)
-        first = self.individual([0] * 600, settings)
-        second = self.individual([0] * 300 + [1] * 300, settings)
+        first = self.individual([(0, 0)] * 600, settings)
+        second = self.individual([(0, 0)] * 300 + [(1, 1)] * 300, settings)
         self.assertEqual(self.evaluate(first), -2800)
         self.assertEqual(self.evaluate(second), -1800)
-        invalid = self.individual([2] * 600, settings)
+        invalid = self.individual([(2, 0)] * 600, settings)
         self.assertFalse(self.feasible(invalid))
 
     def test_each_crossover_inherits_genes_without_mutating_parents(self):
@@ -121,22 +124,10 @@ class GeneticAlgorithmTest(unittest.TestCase):
         for child in children.individuals:
             self.assertEqual({g.value for g in child.chromosome.genes}, {0, 1})
 
-    def test_replacement_uses_gene_limit_and_does_not_mutate_parent(self):
-        original = self.individual([0] * 6)
-        strategy = RandomReplacement()
-        with patch('hw9.v4.mutation.random.randrange', return_value=2), \
-             patch('hw9.v4.models.shopping_individual.random.randint', return_value=1) as randint:
-            result = self.mutate(strategy, Population([original]), 1)
-        randint.assert_called_once_with(0, min(self.settings['budget'] // self.settings['products'][2]['price'],
-                                           self.settings['capacity'] // self.settings['products'][2]['weight']))
-        self.assertEqual([g.value for g in result.individuals[0].chromosome.genes], [0, 0, 1, 0, 0, 0])
-        self.assertEqual([g.value for g in original.chromosome.genes], [0] * 6)
-        self.assertIs(type(result.individuals[0]), type(original))
-
     def test_inversion_reverses_segment_without_mutating_parent(self):
         original = self.individual([0, 1, 2, 3, 0, 1])
         strategy = InversionMutation()
-        with patch('hw9.v4.mutation.random.sample', return_value=[1, 4]):
+        with patch('hw9.v4.genetic_algorithm.mutation.random.sample', return_value=[1, 4]):
             result = self.mutate(strategy, Population([original]), 1)
         self.assertEqual([g.value for g in result.individuals[0].chromosome.genes], [0, 3, 2, 1, 0, 1])
         self.assertEqual([g.value for g in original.chromosome.genes], [0, 1, 2, 3, 0, 1])
@@ -145,7 +136,7 @@ class GeneticAlgorithmTest(unittest.TestCase):
         population = Population([self.individual([0] * 6), self.individual([1] * 6)])
         population.individuals[0].fitness = 0
         population.individuals[1].fitness = 1
-        result = TournamentSelection().select(population)
+        result = TournamentSelection(RECOMMENDATION_PARAMETERS['tournamentSize']).select(population)
         self.assertTrue(all(i.fitness == 1 for i in result.individuals))
         result.individuals[0].chromosome.genes[0].value = 9
         self.assertEqual(population.individuals[1].chromosome.genes[0].value, 1)
@@ -153,13 +144,13 @@ class GeneticAlgorithmTest(unittest.TestCase):
     def test_all_strategy_combinations_keep_odd_population_size_and_product_kind(self):
         for selection in (TournamentSelection, RankSelection):
             for crossover in (SinglePointCrossover, TwoPointCrossover, UniformCrossover):
-                for mutation in (RandomReplacement, InversionMutation):
+                for mutation in (InversionMutation,):
                     with self.subTest(selection=selection, crossover=crossover, mutation=mutation):
                         algorithm = self.build(self.settings, self.factory, selection, crossover, mutation)
                         with patch.object(algorithm, 'evaluatePopulation', wraps=algorithm.evaluatePopulation) as evaluate:
                             best = algorithm.run(11, 2, 1, 1)
-                        self.assertEqual(evaluate.call_count, 4)  # 保底、初始、兩代
-                        for call in evaluate.call_args_list[1:]:
+                        self.assertEqual(evaluate.call_count, 3)  # 初始、兩代
+                        for call in evaluate.call_args_list:
                             self.assertEqual(len(call.args[0].individuals), 11)
                             self.assertTrue(all(type(i) is type(best) for i in call.args[0].individuals))
                         self.assertTrue(self.feasible(best))
@@ -167,7 +158,7 @@ class GeneticAlgorithmTest(unittest.TestCase):
 
     def test_zero_iterations_skips_all_strategies(self):
         with patch.object(self.algorithm.selection, 'select') as select:
-            best = self.algorithm.run(2, 0)
+            best = self.algorithm.run(2, 0, RECOMMENDATION_PARAMETERS['crossoverRate'], RECOMMENDATION_PARAMETERS['mutationRate'])
         select.assert_not_called()
         self.assertEqual(best.fitness, self.evaluate(best))
 
@@ -177,25 +168,17 @@ class GeneticAlgorithmTest(unittest.TestCase):
         for cls in (SinglePointCrossover, TwoPointCrossover, UniformCrossover):
             children = cls().crossover(parents, 0)
             self.assertTrue(all([g.value for g in i.chromosome.genes] == [1] * 6 for i in children.individuals))
-        for cls in (RandomReplacement, InversionMutation):
+        for cls in (InversionMutation,):
             result = self.mutate(cls(), parents, 0)
             self.assertTrue(all([g.value for g in i.chromosome.genes] == [1] * 6 for i in result.individuals))
 
-    def test_all_infeasible_candidates_return_zero_fallback(self):
-        invalid = self.individual([0, 0, 0, 3, 0, 0])
-        population = Population([invalid, invalid.copy()])
-        with patch.object(self.algorithm, 'initializePopulation', return_value=population), \
-             patch.object(self.algorithm.mutation, 'mutate', return_value=population):
-            best = self.algorithm.run(2, 2)
-        self.assertEqual([g.value for g in best.chromosome.genes], [0] * 6)
-        self.assertEqual(best.fitness, 0)
 
-    def test_retains_best_feasible_from_earlier_generation(self):
+    def test_infeasible_offspring_keeps_selected_parents(self):
         feasible = self.individual([2, 0, 0, 1, 1, 0])
         invalid = self.individual([0, 0, 0, 3, 0, 0])
         with patch.object(self.algorithm, 'initializePopulation', return_value=Population([feasible, feasible.copy()])), \
              patch.object(self.algorithm.mutation, 'mutate', return_value=Population([invalid, invalid.copy()])):
-            best = self.algorithm.run(2, 2)
+            best = self.algorithm.run(2, 2, RECOMMENDATION_PARAMETERS['crossoverRate'], RECOMMENDATION_PARAMETERS['mutationRate'])
         self.assertEqual([g.value for g in best.chromosome.genes], [2, 0, 0, 1, 1, 0])
         self.assertAlmostEqual(best.fitness, 2.4)
 
@@ -208,7 +191,7 @@ class GeneticAlgorithmTest(unittest.TestCase):
              patch.object(self.algorithm.mutation, 'mutate', return_value=final), \
              patch.object(self.algorithm, 'findBestIndividual',
                           wraps=self.algorithm.findBestIndividual) as find:
-            best = self.algorithm.run(2, 1)
+            best = self.algorithm.run(2, 1, RECOMMENDATION_PARAMETERS['crossoverRate'], RECOMMENDATION_PARAMETERS['mutationRate'])
         find.assert_called_once_with(final)
         self.assertEqual(len(final.individuals), 2)
         self.assertTrue(any(i.isFeasible() and i.fitness == best.fitness
@@ -217,47 +200,28 @@ class GeneticAlgorithmTest(unittest.TestCase):
 
     def test_evolved_schedule_covers_all_jobs_without_resource_overlap(self):
         settings, algorithm = buildSchedulingAlgorithm()
-        best = algorithm.run(11, 3)
+        best = algorithm.run(11, 3, SCHEDULE_PARAMETERS['crossoverRate'],
+                             SCHEDULE_PARAMETERS['mutationRate'])
         summary = describeSchedule(settings, best)
         self.assertEqual(len(summary['schedule']), 600)
         self.assertEqual(sum(summary['machineHours']), 2800)
         self.assertGreaterEqual(summary['makespan'], 1400)
         self.assertEqual(best.fitness, -summary['makespan'])
-        for machine in (1, 2):
-            tasks = [task for task in summary['schedule'] if task['machine'] == machine]
-            self.assertTrue(all(task['worker'] == machine for task in tasks))
-            self.assertTrue(all(left['end'] <= right['start'] for left, right in zip(tasks, tasks[1:])))
+        for resource, count in (('machine', 2), ('worker', 4)):
+            for identifier in range(1, count + 1):
+                tasks = [task for task in summary['schedule'] if task[resource] == identifier]
+                self.assertTrue(all(left['end'] <= right['start']
+                                    for left, right in zip(tasks, tasks[1:])))
 
     def test_invalid_run_configuration_is_rejected(self):
-        for args in ((1, 1), (2, -1), (2, 1, -0.1), (2, 1, 0.8, 1.1), (2, 0.5), (True, 1)):
+        for args in ((1, 1, RECOMMENDATION_PARAMETERS['crossoverRate'], RECOMMENDATION_PARAMETERS['mutationRate']),
+                     (2, -1, RECOMMENDATION_PARAMETERS['crossoverRate'], RECOMMENDATION_PARAMETERS['mutationRate']),
+                     (2, 1, -0.1, RECOMMENDATION_PARAMETERS['mutationRate']), (2, 1, RECOMMENDATION_PARAMETERS['crossoverRate'], 1.1),
+                     (2, 0.5, RECOMMENDATION_PARAMETERS['crossoverRate'], RECOMMENDATION_PARAMETERS['mutationRate']),
+                     (True, 1, RECOMMENDATION_PARAMETERS['crossoverRate'], RECOMMENDATION_PARAMETERS['mutationRate'])):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 self.algorithm.run(*args)
 
-    def test_factory_snapshots_inputs_and_rejects_invalid_configuration(self):
-        products = [dict(p) for p in RECOMMENDATION_DATA['products']]
-        preferences = dict(RECOMMENDATION_DATA['preferences'])
-        factory = ShoppingIndividualFactory(products, 700, 15, preferences)
-        individual = factory.createFallbackIndividual()
-        products[0]['price'] = 999
-        preferences['A'] = 0
-        self.assertEqual(factory.settings['products'][0]['price'], 100)
-        self.assertEqual(individual.settings['preferences']['A'], 0.8)
-        with self.assertRaises(TypeError):
-            individual.settings['products'][0]['price'] = 2
-        with self.assertRaises(ValueError):
-            SchedulingIndividualFactory(2, 1, [('A', 2)])
-        with self.assertRaises(ValueError):
-            ShoppingIndividualFactory(products, 0, 15, preferences)
-
-        jobs = [['A', 2], ['B', 4]]
-        factory = SchedulingIndividualFactory(2, 4, jobs)
-        individual = factory.createFallbackIndividual()
-        jobs[0][1] = 99
-        self.assertEqual(individual.settings['jobs'], (('A', 2), ('B', 4)))
-        answer = individual.decode()
-        answer[0]['end'] = 999
-        self.assertEqual(individual.decode()[0]['end'], 2)
-        self.assertIs(individual.copy().settings, individual.settings)
 
 
 if __name__ == '__main__':

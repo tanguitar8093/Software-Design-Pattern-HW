@@ -1,0 +1,88 @@
+{
+  "scheduling": {
+    "data": {
+      "machineCount": 2,
+      "workerCount": 4,
+      "jobs": [
+        {
+          "product": "A",
+          "duration": 2,
+          "quantity": 100
+        },
+        {
+          "product": "B",
+          "duration": 4,
+          "quantity": 200
+        },
+        {
+          "product": "C",
+          "duration": 6,
+          "quantity": 300
+        }
+      ]
+    },
+    "algorithm": {
+      "populationSize": 100,
+      "maximumIterations": 100,
+      "crossoverRate": 0.8,
+      "mutationRate": 0.2,
+      "tournamentSize": 3
+    }
+  },
+  "shopping": {
+    "data": {
+      "products": [
+        {
+          "id": 1,
+          "price": 100,
+          "weight": 2,
+          "category": "A"
+        },
+        {
+          "id": 2,
+          "price": 200,
+          "weight": 3,
+          "category": "A"
+        },
+        {
+          "id": 3,
+          "price": 150,
+          "weight": 5,
+          "category": "B"
+        },
+        {
+          "id": 4,
+          "price": 300,
+          "weight": 4,
+          "category": "B"
+        },
+        {
+          "id": 5,
+          "price": 180,
+          "weight": 6,
+          "category": "C"
+        },
+        {
+          "id": 6,
+          "price": 250,
+          "weight": 7,
+          "category": "C"
+        }
+      ],
+      "budget": 700,
+      "capacity": 15,
+      "preferences": {
+        "A": 0.8,
+        "B": 0.6,
+        "C": 0.2
+      }
+    },
+    "algorithm": {
+      "populationSize": 100,
+      "maximumIterations": 100,
+      "crossoverRate": 0.8,
+      "mutationRate": 0.2,
+      "tournamentSize": 3
+    }
+  }
+}

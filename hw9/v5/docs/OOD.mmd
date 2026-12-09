@@ -1,0 +1,114 @@
+classDiagram
+    direction TB
+
+    class GeneticAlgorithm["GeneticAlgorithm (Context)"] {
+        -individualFactory: IndividualFactory
+        -selection: Selection
+        -crossover: Crossover
+        -mutation: Mutation
+        +run(populationSize, maximumIterations, crossoverRate, mutationRate) Individual
+        +initializePopulation(size) Population
+        +evaluatePopulation(population) void
+        +findBestIndividual(population) Individual
+        +terminationCondition(iteration, maximumIterations) bool
+    }
+
+    class IndividualFactory["IndividualFactory (Factory)"] {
+        <<abstract>>
+        +createIndividual() Individual*
+    }
+    class SchedulingIndividualFactory["SchedulingIndividualFactory (ConcreteFactory)"] {
+        +settings: dict
+        +createIndividual() SchedulingIndividual
+    }
+    class ShoppingIndividualFactory["ShoppingIndividualFactory (ConcreteFactory)"] {
+        +settings: dict
+        +createIndividual() ShoppingIndividual
+    }
+
+    class Individual["Individual〈T〉 (Product)"] {
+        <<abstract>>
+        +chromosome: Chromosome
+        +fitness: float
+        +evaluateFitness() float*
+        +isFeasible() bool*
+        +copy() Individual*
+    }
+    class SchedulingIndividual["SchedulingIndividual (ConcreteProduct)"] {
+        +settings: dict
+        +evaluateFitness() float
+        +isFeasible() bool
+        +copy() SchedulingIndividual
+    }
+    class ShoppingIndividual["ShoppingIndividual (ConcreteProduct)"] {
+        +settings: dict
+        +evaluateFitness() float
+        +isFeasible() bool
+        +copy() ShoppingIndividual
+    }
+
+    class Gene["Gene〈T〉"] {
+        +value: T
+    }
+    class Chromosome["Chromosome〈T〉"] {
+        +genes: List~Gene~
+        +copy() Chromosome
+    }
+    class Population {
+        +individuals: List~Individual~
+    }
+
+    class Selection {
+        <<abstract>>
+        +select(population) Population*
+    }
+    class TournamentSelection {
+        +tournamentSize: int
+        +TournamentSelection(tournamentSize)
+    }
+    class RankSelection
+    class Crossover {
+        <<abstract>>
+        +crossover(parents, rate) Population
+        #_indices(length) iterable*
+    }
+    class SinglePointCrossover
+    class TwoPointCrossover
+    class UniformCrossover
+    class Mutation {
+        <<abstract>>
+        +mutate(offspring, rate) Population
+        #_mutate(individual) void*
+    }
+    class InversionMutation
+
+    GeneticAlgorithm --> IndividualFactory : 委派建立
+    GeneticAlgorithm ..> Individual : 評分與可行性
+    GeneticAlgorithm ..> Population
+    IndividualFactory ..> Individual : 建立
+    IndividualFactory <|-- SchedulingIndividualFactory
+    IndividualFactory <|-- ShoppingIndividualFactory
+    Individual <|-- SchedulingIndividual
+    Individual <|-- ShoppingIndividual
+    SchedulingIndividualFactory ..> SchedulingIndividual : create
+    ShoppingIndividualFactory ..> ShoppingIndividual : create
+
+    GeneticAlgorithm --> Selection
+    GeneticAlgorithm --> Crossover
+    GeneticAlgorithm --> Mutation
+    Selection <|-- TournamentSelection
+    Selection <|-- RankSelection
+    Crossover <|-- SinglePointCrossover
+    Crossover <|-- TwoPointCrossover
+    Crossover <|-- UniformCrossover
+    Mutation <|-- InversionMutation
+    Selection ..> Individual : fitness / copy
+    Crossover ..> Individual : copy / 染色體交換
+    Mutation ..> Individual : copy
+    Population --> "0..*" Individual
+    Individual *-- Chromosome
+    Chromosome *-- "0..*" Gene
+
+    note for Individual "T 是商品或生產工作的資料型態。<br/>具體個體負責直接持有商品或工作，負責評分與可行性。<br/>copy 必須能複製不可行中間解。"
+    note for GeneticAlgorithm "流程掌握建立時機與數量。<br/>不可行子代保留父代，回傳最終種群的最佳可行解。<br/>呼叫端直接讀取個體的商品或工作。"
+    note for Crossover "父母須屬於同一問題；商品清單長度可以不同。<br/>工作需求失衡或商品超出限制時保留父代。"

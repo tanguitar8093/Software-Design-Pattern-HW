@@ -11,6 +11,4 @@ class Chromosome(Generic[T]):
     genes: list[Gene[T]]
 
     def copy(self) -> Chromosome[T]:
-        # 基因包裝直接重建；值仍深複製，避免共用可變領域資料。
-        memo = {}
-        return Chromosome([Gene(deepcopy(gene.value, memo)) for gene in self.genes])
+        return Chromosome([Gene(deepcopy(gene.value)) for gene in self.genes])

@@ -1,0 +1,40 @@
+sequenceDiagram
+    autonumber
+    participant Client as 套件使用端（產品團隊）
+    participant Factory as 自訂 IndividualFactory
+    participant GA as 套件：GeneticAlgorithm
+    participant Strategies as 套件：Selection／Crossover／Mutation
+    participant Item as 自訂 Individual
+
+    Note over Client,Item: 套件使用角度；自訂類別實作套件的抽象介面
+    Note over Factory,Item: 購物範例：ShoppingIndividualFactory 與 ShoppingIndividual
+    Client->>Factory: 建立工廠，傳入情境資料
+    Client->>Strategies: 建立適用的篩選、交配、變異策略
+    Client->>GA: 注入工廠與三種策略
+    Client->>GA: run(種群大小, 最大迭代次數, 交配率, 變異率)
+    loop 套件決定初始個體數量
+        GA->>Factory: createIndividual()
+        Factory->>Item: 建立具體個體與染色體
+        Factory-->>GA: Individual
+    end
+    GA->>Item: evaluateFitness()（逐一評分）
+    loop 套件控制演化次數
+        GA->>Strategies: Selection.select(currentPopulation)
+        Strategies-->>GA: parents
+        GA->>Strategies: Crossover.crossover(parents, crossoverRate)
+        Strategies-->>GA: offspring
+        GA->>Strategies: Mutation.mutate(offspring, mutationRate)
+        Strategies-->>GA: nextPopulation
+        GA->>Item: isFeasible()（逐一檢查）
+        opt 子代不可行
+            GA->>Item: 複製已選父代，替換該子代
+        end
+        GA->>Item: evaluateFitness()（逐一評分）
+        GA->>GA: 更新種群與迭代次數
+    end
+    GA->>GA: findBestIndividual(currentPopulation)
+    GA-->>Client: 最終種群中的最佳可行 Individual
+    Client->>Item: best.decode()
+    Item-->>Client: 情境答案
+    Note over GA,Item: 套件掌握流程；工廠負責建立；個體負責評分、可行性與解碼
+    Note over Client,Item: 新情境以工廠與個體擴充，必要時提供適用策略，無須修改共用演算法

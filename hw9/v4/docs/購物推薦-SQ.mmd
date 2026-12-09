@@ -1,0 +1,41 @@
+sequenceDiagram
+    autonumber
+    participant App as main.py（購物情境）
+    participant GA as GeneticAlgorithm
+    participant Factory as ShoppingIndividualFactory
+    participant Item as ShoppingIndividual（多個個體）
+    participant S as TournamentSelection
+    participant C as SinglePointCrossover
+    participant M as InversionMutation
+
+    Note over App,Factory: 商品、喜好度、預算 700 元、承重 15 公斤
+    App->>Factory: 建立工廠並傳入購物資料
+    App->>GA: 注入工廠、篩選、交配、變異策略
+    App->>GA: run(種群大小, 最大迭代次數, 交配率, 變異率)
+    loop 初始化：依種群大小建立個體
+        GA->>Factory: createIndividual()
+        Factory->>Item: 建立可行染色體與個體
+        Factory-->>GA: ShoppingIndividual
+    end
+    GA->>Item: evaluateFitness()（逐一評分）
+    Note over GA,Item: 評分＝各商品件數 × 類別喜好度的加總
+    loop 尚未達最大迭代次數
+        GA->>S: select(currentPopulation)
+        S-->>GA: parents
+        GA->>C: crossover(parents, crossoverRate)
+        C-->>GA: offspring
+        GA->>M: mutate(offspring, mutationRate)
+        M-->>GA: nextPopulation
+        GA->>Item: isFeasible()（逐一檢查子代）
+        opt 子代超出預算、承重或件數編碼無效
+            GA->>Item: parents[index].copy()
+            Note over GA,Item: 以同位置已選父代的副本替換該子代
+        end
+        GA->>Item: evaluateFitness()（逐一評分新種群）
+        GA->>GA: 更新當代種群，迭代次數加一
+    end
+    GA->>GA: findBestIndividual(currentPopulation)
+    Note over GA,Item: 篩出可行個體，回傳最高分個體的副本
+    GA-->>App: best：ShoppingIndividual
+    App->>Item: best.decode()
+    Item-->>App: 推薦購買清單（含重複商品）
