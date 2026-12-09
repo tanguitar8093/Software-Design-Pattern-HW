@@ -16,9 +16,8 @@ class SinglePointCrossover(Crossover):
         for index in range(0, len(offspring) - 1, 2):
             first = offspring[index].chromosome.genes
             second = offspring[index + 1].chromosome.genes
-            if len(first) != len(second):
-                raise ValueError('交配雙方的染色體必須等長，且基因位置意義須相容')
-            length = len(first)
+            # 只在雙方共有的位置選擇交換點，不要求染色體等長。
+            length = min(len(first), len(second))
             if length < 2 or random.random() >= rate:
                 continue
             point = random.randrange(1, length)
