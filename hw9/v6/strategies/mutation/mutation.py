@@ -7,5 +7,4 @@ from ...models.population import Population
 
 class Mutation(ABC):
     @abstractmethod
-    def mutate(self, offspring: Population, rate: float) -> Population:
-        ...
+    def mutate(self, offspring: Population, rate: float) -> Population: ...

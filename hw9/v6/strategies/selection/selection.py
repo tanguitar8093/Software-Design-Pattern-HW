@@ -7,5 +7,4 @@ from ...models.population import Population
 
 class Selection(ABC):
     @abstractmethod
-    def select(self, population: Population) -> Population:
-        ...
+    def select(self, population: Population) -> Population: ...

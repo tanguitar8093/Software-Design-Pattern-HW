@@ -3,16 +3,9 @@ from __future__ import annotations
 from collections import Counter
 from copy import deepcopy
 from dataclasses import dataclass
-from numbers import Number
 
+from ..production_job import ProductionJob
 from .individual import Individual
-
-
-# 圖中引用 ProductionJob，但未定義其結構；暫沿用 v5 的工作字典。
-# jobs 每筆代表一件需求（product、duration），重複筆數代表需求量；
-# 基因值另含 machine、worker、start、end，資源編號從 0 開始。
-# 這些是未展開型別的資料約定，不另新增圖外的類別或屬性。
-ProductionJob = dict[str, str | int | float]
 
 
 @dataclass
@@ -21,32 +14,27 @@ class ProductionSchedulingIndividual(Individual):
     machineCount: int
     workerCount: int
 
-    def evaluateFitness(self) -> Number:
+    def evaluateFitness(self) -> float:
         if not self.isFeasible():
             return float("-inf")
-        # 圖中未指定排程時間的產生方式；沿用 v5，按基因順序安排，
-        # 等指定機器與工人都空閒才開始，並直接更新工作資料。
+        # 按基因順序安排工作，等指定機器與工人都空閒才開始。
         machineAvailable = [0.0] * self.machineCount
         workerAvailable = [0.0] * self.workerCount
         for gene in self.chromosome.genes:
             task = gene.value
             machine = task["machine"]
             worker = task["worker"]
-            task["start"] = max(
-                machineAvailable[machine], workerAvailable[worker]
-            )
+            task["start"] = max(machineAvailable[machine], workerAvailable[worker])
             task["end"] = task["start"] + task["duration"]
             machineAvailable[machine] = task["end"]
             workerAvailable[worker] = task["end"]
-        # 題目缺少金額成本公式；暫以完工時間的負值評分，越短越好。
+        # 適應度為完工時間的負值，完成全部需求的時間越短越好。
         return -max(machineAvailable, default=0.0)
 
     def isFeasible(self) -> bool:
         if self.machineCount < 1 or self.workerCount < 1:
             return False
-        required = Counter(
-            (job["product"], job["duration"]) for job in self.jobs
-        )
+        required = Counter((job["product"], job["duration"]) for job in self.jobs)
         actual = Counter()
         for gene in self.chromosome.genes:
             task = gene.value

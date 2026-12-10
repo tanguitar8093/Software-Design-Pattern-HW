@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import random
 
-from .crossover import Crossover
 from ...models.population import Population
+from .crossover import Crossover
 
 
 class TwoPointCrossover(Crossover):
     def crossover(self, parents: Population, rate: float) -> Population:
         if not 0 <= rate <= 1:
-            raise ValueError('交配率必須介於 0 和 1')
+            raise ValueError("交配率必須介於 0 和 1")
 
         offspring = [parent.copy() for parent in parents.individuals]
         random.shuffle(offspring)
@@ -22,6 +22,6 @@ class TwoPointCrossover(Crossover):
                 continue
             start, end = sorted(random.sample(range(length + 1), 2))
             first[start:end], second[start:end] = second[start:end], first[start:end]
-            offspring[index].fitness = float('-inf')
-            offspring[index + 1].fitness = float('-inf')
+            offspring[index].fitness = float("-inf")
+            offspring[index + 1].fitness = float("-inf")
         return Population(offspring)

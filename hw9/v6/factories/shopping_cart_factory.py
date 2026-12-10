@@ -3,22 +3,21 @@ from __future__ import annotations
 import random
 from copy import deepcopy
 from dataclasses import dataclass
-from numbers import Number
 
 from ..models.chromosome import Chromosome
 from ..models.gene import Gene
 from ..models.individual.shopping_cart_individual import (
-    Product,
     ShoppingCartIndividual,
 )
+from ..models.product import Product
 from .individual_factory import IndividualFactory
 
 
 @dataclass
 class ShoppingCartFactory(IndividualFactory):
     products: list[Product]
-    budget: Number
-    capacity: Number
+    budget: float
+    capacity: float
     preferences: dict[str, float]
 
     def createIndividual(self) -> ShoppingCartIndividual:
@@ -40,14 +39,13 @@ class ShoppingCartFactory(IndividualFactory):
             affordable = [
                 product
                 for product in self.products
-                if product["price"] <= budget
-                and product["weight"] <= capacity
+                if product["price"] <= budget and product["weight"] <= capacity
             ]
             if not affordable:
                 break
             product = random.choice(affordable)
             # 每次選取代表購買一件，允許同一商品重複出現。
-            genes.append(Gene(dict(product)))
+            genes.append(Gene(deepcopy(product)))
             budget -= product["price"]
             capacity -= product["weight"]
 

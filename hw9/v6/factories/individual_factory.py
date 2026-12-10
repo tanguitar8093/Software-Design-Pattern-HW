@@ -7,5 +7,4 @@ from ..models.individual.individual import Individual
 
 class IndividualFactory(ABC):
     @abstractmethod
-    def createIndividual(self) -> Individual:
-        ...
+    def createIndividual(self) -> Individual: ...

@@ -2,31 +2,25 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import dataclass
-from numbers import Number
 
+from ..product import Product
 from .individual import Individual
-
-
-# 圖中引用 Product，但未定義其結構；暫沿用 v5 的商品字典，
-# 包含 id、price、weight、category，不另新增圖外的類別或屬性。
-Product = dict[str, str | float]
 
 
 @dataclass
 class ShoppingCartIndividual(Individual):
     products: list[Product]
-    budget: Number
-    capacity: Number
+    budget: float
+    capacity: float
     preferences: dict[str, float]
 
-    def evaluateFitness(self) -> Number:
+    def evaluateFitness(self) -> float:
         if not self.isFeasible():
             return float("-inf")
-        # 題目未給定目標函數公式；以每件商品的類別喜好度加總。
+        # 以每件商品的類別喜好度加總作為推薦清單的適應度。
         # 一個基因是一件商品，重複商品表示購買多件。
         return sum(
-            self.preferences[gene.value["category"]]
-            for gene in self.chromosome.genes
+            self.preferences[gene.value["category"]] for gene in self.chromosome.genes
         )
 
     def isFeasible(self) -> bool:

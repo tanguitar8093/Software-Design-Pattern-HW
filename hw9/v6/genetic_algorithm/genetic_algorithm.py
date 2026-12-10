@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ..factories.individual_factory import IndividualFactory
 from ..models.individual.individual import Individual
 from ..models.population import Population
 from ..strategies.crossover.crossover import Crossover
@@ -8,9 +9,22 @@ from ..strategies.selection.selection import Selection
 
 
 class GeneticAlgorithm:
+    _individualFactory: IndividualFactory
     _selection: Selection
     _crossover: Crossover
     _mutation: Mutation
+
+    def __init__(
+        self,
+        individualFactory: IndividualFactory,
+        selection: Selection,
+        crossover: Crossover,
+        mutation: Mutation,
+    ) -> None:
+        self._individualFactory = individualFactory
+        self._selection = selection
+        self._crossover = crossover
+        self._mutation = mutation
 
     def run(
         self,
@@ -19,16 +33,37 @@ class GeneticAlgorithm:
         crossoverRate: float,
         mutationRate: float,
     ) -> Individual:
-        # TODO: 待種群初始化與策略設定方式確定後，串接完整演化流程：
-        # 初始化種群 → 評分 → 依序篩選、交配、變異及重新評分，
-        # 直到 terminationCondition 成立，再回傳 findBestIndividual。
-        # TODO: 圖中未定義不可行子代的處理方式，暫不補入替換規則。
-        ...
+        if type(populationSize) is not int or populationSize < 2:
+            raise ValueError("種群至少需要兩個個體")
+        if type(maximumIterations) is not int or maximumIterations < 0:
+            raise ValueError("迭代次數須為非負整數")
+        if not 0 <= crossoverRate <= 1 or not 0 <= mutationRate <= 1:
+            raise ValueError("交配率與變異率必須介於 0 和 1")
+
+        currentPopulation = self.initializePopulation(populationSize)
+        self.evaluatePopulation(currentPopulation)
+        iteration = 0
+        while not self.terminationCondition(iteration, maximumIterations):
+            parents = self._selection.select(currentPopulation)
+            offspring = self._crossover.crossover(parents, crossoverRate)
+            nextPopulation = self._mutation.mutate(offspring, mutationRate)
+            # 不可行子代以已選父代的副本替換，維持種群大小及可行性。
+            for index, individual in enumerate(nextPopulation.individuals):
+                if not individual.isFeasible():
+                    nextPopulation.individuals[index] = parents.individuals[
+                        index
+                    ].copy()
+            self.evaluatePopulation(nextPopulation)
+            currentPopulation = nextPopulation
+            iteration += 1
+        return self.findBestIndividual(currentPopulation)
 
     def initializePopulation(self, size: int) -> Population:
-        # TODO: 圖中有 IndividualFactory 關聯，但未定義對應屬性或
-        # 傳入方式；待確認如何取得工廠，再建立 size 個個體。
-        ...
+        if type(size) is not int or size < 1:
+            raise ValueError("種群大小須為正整數")
+        return Population(
+            [self._individualFactory.createIndividual() for _ in range(size)]
+        )
 
     def evaluatePopulation(self, population: Population) -> None:
         for individual in population.individuals:
@@ -44,7 +79,5 @@ class GeneticAlgorithm:
             raise ValueError("種群沒有可行個體")
         return max(feasible, key=lambda individual: individual.fitness).copy()
 
-    def terminationCondition(
-        self, iteration: int, maximumIterations: int
-    ) -> bool:
+    def terminationCondition(self, iteration: int, maximumIterations: int) -> bool:
         return iteration >= maximumIterations

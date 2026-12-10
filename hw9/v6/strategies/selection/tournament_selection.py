@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import random
+from dataclasses import dataclass
 
-from .selection import Selection
 from ...models.population import Population
+from .selection import Selection
 
 
 @dataclass
@@ -13,10 +13,10 @@ class TournamentSelection(Selection):
 
     def select(self, population: Population) -> Population:
         if self.tournamentSize < 1:
-            raise ValueError('錦標賽每組人數須為正整數')
+            raise ValueError("錦標賽每組人數須為正整數")
         individuals = population.individuals
         if not individuals:
-            raise ValueError('不能從空種群選擇父代')
+            raise ValueError("不能從空種群選擇父代")
 
         groupSize = min(self.tournamentSize, len(individuals))
         parents = []

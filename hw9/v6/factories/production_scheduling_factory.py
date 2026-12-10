@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from ..models.chromosome import Chromosome
 from ..models.gene import Gene
 from ..models.individual.production_scheduling_individual import (
-    ProductionJob,
     ProductionSchedulingIndividual,
 )
+from ..models.production_job import ProductionJob
 from .individual_factory import IndividualFactory
 
 
@@ -28,8 +28,7 @@ class ProductionSchedulingFactory(IndividualFactory):
         ):
             raise ValueError("機器與工人數量須為正整數")
 
-        # jobs 須先依輸入 quantity 展開；每筆工作產生一個基因，
-        # 保留完整需求，不在工廠額外新增數量或設定屬性。
+        # 每筆已展開的需求產生一個基因，保留完整產品數量與工時。
         genes = [
             Gene(
                 dict(
